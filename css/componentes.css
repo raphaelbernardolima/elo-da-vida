@@ -1,0 +1,126 @@
+/* components.css - Nosso guarda-roupa de componentes Nível Master Blaster */
+
+/* O fundo escuro que cobre a tela */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+/* A caixa de aviso em si */
+.modal-content {
+    background: #FFDBBB;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    transform: scale(0.9);
+    transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    /* Efeito "pulo" */
+}
+
+/* Quando o modal está visível */
+.modal-overlay.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-overlay.visible .modal-content {
+    transform: scale(1);
+}
+
+.modal-icon {
+    font-size: 48px;
+    margin-bottom: 20px;
+    display: block;
+    /* Garante que o ícone fique na sua própria linha */
+}
+
+/* Cores do ícone baseadas no tipo de aviso */
+.modal-icon.success {
+    color: #28a745;
+}
+
+.modal-icon.error {
+    color: #D20A2E;
+}
+
+.modal-icon.info {
+    color: #007bff;
+}
+
+/* Ícone de Carregamento (Spinner) */
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #D2A07E;
+    /* Cor secundária */
+    border-top-color: #D20A2E;
+    /* Cor primária */
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px auto;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.modal-title {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    margin: 0 0 10px 0;
+    color: #000;
+}
+
+.modal-message {
+    font-family: 'Poppins', sans-serif;
+    font-size: 16px;
+    color: #555555;
+    margin-bottom: 30px;
+    line-height: 1.5;
+}
+
+.modal-button {
+    width: 100%;
+    height: 50px;
+    background-color: #D20A2E;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.modal-button:hover {
+    background-color: #a80825;
+}
+
+.modal-button:active {
+    transform: scale(0.98);
+}
+
+/* Classe para esconder elementos */
+.hidden {
+    display: none !important;
+}

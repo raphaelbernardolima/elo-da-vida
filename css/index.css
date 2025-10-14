@@ -1,0 +1,207 @@
+/* 1. Importando a fonte Poppins e configurações base */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+:root {
+    --primary-color: #D20A2E;
+    --secondary-color: #D2A07E;
+    --background-start: #ffebd4;
+    --background-end: #FFDBBB;
+    --text-primary: #000000;
+    --text-secondary: #555555;
+    --white: #FFFFFF;
+}
+
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: radial-gradient(circle, var(--background-start) 0%, var(--background-end) 100%);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: fadeInUp 0.8s ease-in-out forwards;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.logo {
+    width: clamp(100px, 25vw, 120px);
+    height: auto;
+    object-fit: contain;
+    margin-bottom: 20px;
+}
+
+.title {
+    font-weight: 700;
+    font-size: clamp(1.5rem, 5vw, 1.75rem);
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    font-weight: 400;
+    font-size: clamp(1rem, 3vw, 1.125rem);
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.input {
+    font-family: 'Poppins', sans-serif;
+    width: 100%;
+    height: 55px;
+    background-color: var(--white);
+    border-radius: 6px;
+    border: 1px solid var(--secondary-color);
+    padding: 0 15px;
+    font-size: 16px;
+    color: var(--text-primary);
+    margin-bottom: 15px;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input::placeholder {
+    color: #999;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 10px rgba(210, 10, 46, 0.2);
+}
+
+.primary-button {
+    width: 100%;
+    height: 55px;
+    background-color: var(--primary-color);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 18px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.primary-button:hover {
+    background-color: #a80825;
+}
+
+.primary-button:active {
+    transform: scale(0.98);
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    margin: 25px 0;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--secondary-color);
+}
+
+.divider:not(:empty)::before {
+    margin-right: 1em;
+}
+
+.divider:not(:empty)::after {
+    margin-left: 1em;
+}
+
+.google-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 55px;
+    background-color: var(--white);
+    color: #333;
+    border: 1px solid var(--secondary-color);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.google-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.google-button:hover {
+    background-color: #f7f7f7;
+}
+
+.google-button:active {
+    transform: scale(0.98);
+}
+
+.register-container {
+    display: flex;
+    margin-top: 25px;
+    font-size: 16px;
+}
+
+.secondary-text {
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.link-text {
+    font-weight: 600;
+    color: var(--primary-color);
+    text-decoration: none;
+    margin-left: 5px;
+}
+
+.link-text:hover {
+    text-decoration: underline;
+}
+
+/* --- RESPONSIVIDADE --- */
+@media (min-width: 768px) {
+    .login-container {
+        max-width: 450px;
+        padding: 40px;
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 20px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+}

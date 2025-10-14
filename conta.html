@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Conta | Elo da Vida</title>
+    <link rel="stylesheet" href="css/conta.css">
+    <link rel="stylesheet" href="css/componentes.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="shortcut icon" href="assets/images/medical.png" type="image/x-icon">
+</head>
+
+<body>
+
+    <header class="main-header">
+        <nav class="nav-container">
+            <a href="feed.html" class="nav-logo">Elo da Vida</a>
+            <div class="nav-links">
+                <a href="feed.html">Feed</a>
+                <a href="conta.html" class="active">Minha Conta</a>
+                <a href="#" id="logout-link-header">Sair</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="account-container">
+
+        <section class="profile-header">
+            <div class="profile-picture-container">
+                <img src="assets/images/user.png" alt="Foto do Perfil" id="profile-picture" class="profile-picture">
+                <label for="upload-button" class="upload-icon">
+                    <i class="fas fa-camera"></i>
+                </label>
+                <input type="file" id="upload-button" style="display: none;" accept="image/*">
+            </div>
+            <h1 class="title" id="user-name">Carregando...</h1>
+            <p class="subtitle" id="user-email">...</p>
+        </section>
+
+        <div class="dashboard-grid">
+
+            <div id="hospital-panel" class="card full-width" style="display: none;">
+                <h2 class="card-title"><i class="fas fa-clinic-medical"></i> Painel da Instituição</h2>
+                <div class="admin-actions">
+                    <a href="hospital.html" class="admin-button">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <span>Confirmar Doações</span>
+                            <p>Valide os códigos dos doadores que compareceram.</p>
+                        </div>
+                    </a>
+                    <a href="feed.html" id="create-campaign-link" class="admin-button">
+                        <i class="fas fa-plus-circle"></i>
+                        <div>
+                            <span>Criar Nova Campanha</span>
+                            <p>Publique um novo pedido de doação no feed.</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div id="impact-card" class="card">
+                <h2 class="card-title">Seu Impacto</h2>
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <span class="stat-number" id="donations-count">0</span>
+                        <span class="stat-label">Doações Feitas</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="lives-saved-count">0</span>
+                        <span class="stat-label">Vidas Salvas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="next-donation-card" class="card">
+                <h2 class="card-title">Próxima Doação</h2>
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <span class="stat-number" id="days-until-donation">--</span>
+                        <span class="stat-label">Dias Restantes</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="achievements-card" class="card full-width">
+                <h2 class="card-title">🏅 Conquistas</h2>
+                <div class="achievements-container">
+                    <div class="achievement" id="first-donation-badge">
+                        <div class="icon"><i class="fas fa-heart"></i></div>
+                        <span class="label">Coração de Ouro</span>
+                    </div>
+                    <div class="achievement" id="five-donations-badge">
+                        <div class="icon"><i class="fas fa-award"></i></div>
+                        <span class="label">Elo Forte</span>
+                    </div>
+                    <div class="achievement" id="emergency-donation-badge">
+                        <div class="icon"><i class="fas fa-star"></i></div>
+                        <span class="label">Herói de Emergência</span>
+                    </div>
+                    <div class="achievement" id="ten-donations-badge">
+                        <div class="icon"><i class="fas fa-shield-alt"></i></div>
+                        <span class="label">Guardião da Vida</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="user-info-card" class="card full-width">
+                <div class="card-header">
+                    <h2 class="card-title">Suas Informações</h2>
+                    <button id="edit-button" class="secondary-button">
+                        <i class="fas fa-pencil-alt"></i> Editar
+                    </button>
+                </div>
+
+                <div id="display-info">
+                </div>
+
+                <div id="edit-info" style="display: none;">
+                </div>
+            </div>
+
+            <div id="donation-history-card" class="card full-width">
+                <h2 class="card-title"><i class="fas fa-history"></i> Histórico de Doações</h2>
+
+                <div class="donation-history">
+                    <div class="history-section">
+                        <h3 class="section-title">Aguardando Confirmação</h3>
+                        <ul id="pending-donations-list" class="donation-list">
+                            <li class="empty-list-message">Você não possui doações pendentes.</li>
+                        </ul>
+                    </div>
+                    <div class="history-section">
+                        <h3 class="section-title">Doações Confirmadas</h3>
+                        <ul id="confirmed-donations-list" class="donation-list">
+                            <li class="empty-list-message">Seu histórico de doações está vazio.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="js/conta.js"></script>
+
+</body>
+
+</html>
