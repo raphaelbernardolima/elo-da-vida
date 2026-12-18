@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  DOADOR
+  HOSPITAL
+}
+
+enum BloodType {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+  ALL
+}
+
+enum CampaignUrgency {
+  NORMAL
+  URGENT
+  CRITICAL
+}
+
+enum DonationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum BiologicalSex {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  role          UserRole  @default(DOADOR)
+
+  // Donor / Hospital profile fields
+  bloodType    BloodType?
+  age          Int?
+  sex          BiologicalSex?
+  conditions   String?
+  addressCity  String?
+  addressState String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Auth.js relations
+  accounts Account[]
+  sessions Session[]
+
+  // Domain relations
+  campaigns         Campaign[]        @relation("HospitalCampaigns")
+  donationsAsDonor  Donation[]        @relation("DonorDonations")
+  donationsVerified Donation[]        @relation("HospitalDonations")
+  achievements      UserAchievement[]
+
+  @@index([role])
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model Campaign {
+  id                String          @id @default(cuid())
+  hospitalId        String
+  hospital          User            @relation("HospitalCampaigns", fields: [hospitalId], references: [id], onDelete: Cascade)
+  requiredBloodType BloodType
+  urgency           CampaignUrgency @default(NORMAL)
+  details           String
+  howToHelp         String?
+  city              String?
+  state             String?
+  isActive          Boolean         @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  donations Donation[]
+
+  @@index([isActive, createdAt(sort: Desc)])
+  @@index([hospitalId])
+  @@index([requiredBloodType])
+}
+
+model Donation {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  donorId     String
+  donor       User           @relation("DonorDonations", fields: [donorId], references: [id], onDelete: Cascade)
+  campaignId  String
+  campaign    Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  hospitalId  String
+  hospital    User           @relation("HospitalDonations", fields: [hospitalId], references: [id], onDelete: Cascade)
+  status      DonationStatus @default(PENDING)
+  confirmedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([donorId, createdAt(sort: Desc)])
+  @@index([hospitalId, status])
+  @@index([campaignId])
+}
+
+model UserAchievement {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeKey   String
+  unlockedAt DateTime @default(now())
+
+  @@unique([userId, badgeKey])
+  @@index([userId])
+}
