@@ -1,27 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  Building2,
-  CheckCircle2,
-  PlusCircle,
-  Heart,
-  CalendarClock,
-  Sparkles,
-} from "lucide-react";
+import { Building2, CheckCircle2, PlusCircle } from "lucide-react";
 import { auth } from "@/server/auth/auth";
 import { prisma } from "@/server/db/prisma";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { AvatarUploader } from "@/components/account/avatar-uploader";
+import { DonorCard } from "@/components/account/donor-card";
+import { CooldownRing } from "@/components/account/cooldown-ring";
 import { AchievementsCard } from "@/components/account/achievements-card";
 import { ProfileInfoCard } from "@/components/account/profile-info-card";
 import { DonationHistoryCard } from "@/components/account/donation-history-card";
+import { BloodCompatibilityExplorer } from "@/components/landing/blood-compatibility-explorer";
 import {
   calculateLivesSaved,
   calculateNextDonationStatus,
+  getCooldownDays,
 } from "@/domain/donation-rules";
 import type { AchievementKey } from "@/domain/achievements";
-import { formatDateBR } from "@/lib/formatters";
+import type { DonorBloodType } from "@/domain/blood-compatibility";
 
 export const metadata: Metadata = {
   title: "Minha Conta",
@@ -50,37 +48,34 @@ export default async function AccountPage() {
     (d) => d.status === "CONFIRMED",
   );
   const lastConfirmedAt = confirmedDonations[0]?.confirmedAt ?? null;
+  const totalCooldownDays = getCooldownDays(user.sex);
   const cooldown = calculateNextDonationStatus(lastConfirmedAt, user.sex);
   const livesSaved = calculateLivesSaved(confirmedDonations.length);
   const unlockedKeys = user.achievements.map(
     (a) => a.badgeKey as AchievementKey,
   );
 
-  const initials = user.name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-
   return (
     <div className="space-y-6">
-      {/* Cabeçalho do Perfil */}
-      <section className="flex flex-col items-center rounded-3xl bg-white/85 p-6 text-center shadow-sm ring-1 ring-black/5 backdrop-blur-sm sm:flex-row sm:text-left sm:gap-5">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white shadow-md">
-          {initials || "EV"}
-        </div>
+      {/* Cabeçalho do Perfil com Upload via Cloudinary */}
+      <section className="flex flex-col items-center rounded-3xl border border-neutral-200/75 bg-white/90 p-6 text-center shadow-sm backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/85 sm:flex-row sm:gap-5 sm:text-left">
+        <AvatarUploader name={user.name} imageUrl={user.image} />
         <div className="mt-3 sm:mt-0">
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-            <h1 className="text-2xl font-bold text-neutral-900">{user.name}</h1>
+            <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">
+              {user.name}
+            </h1>
             <Badge variant={user.role === "HOSPITAL" ? "neutral" : "brand"}>
               {user.role === "HOSPITAL" ? "Instituição" : "Doador"}
             </Badge>
           </div>
-          <p className="mt-0.5 text-sm text-neutral-500">{user.email}</p>
+          <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">
+            {user.email}
+          </p>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Painel rápido da Instituição */}
         {user.role === "HOSPITAL" && (
           <Card className="col-span-full">
@@ -92,16 +87,16 @@ export default async function AccountPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Link
                 href="/hospital"
-                className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-4 transition-all hover:border-brand/40 hover:bg-brand-soft/40"
+                className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-4 transition-all hover:border-brand/40 hover:bg-brand/5 dark:border-neutral-800 dark:bg-neutral-950/60 dark:hover:border-brand/50"
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/25">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
-                  <span className="font-bold text-neutral-900">
+                  <span className="font-bold text-neutral-900 dark:text-white">
                     Confirmar Doações
                   </span>
-                  <p className="mt-0.5 text-xs text-neutral-600">
+                  <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
                     Valide os códigos dos doadores que compareceram e gerencie campanhas.
                   </p>
                 </div>
@@ -109,16 +104,16 @@ export default async function AccountPage() {
 
               <Link
                 href="/feed?acao=criar"
-                className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-4 transition-all hover:border-brand/40 hover:bg-brand-soft/40"
+                className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-4 transition-all hover:border-brand/40 hover:bg-brand/5 dark:border-neutral-800 dark:bg-neutral-950/60 dark:hover:border-brand/50"
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-sm">
                   <PlusCircle className="h-6 w-6" />
                 </div>
                 <div>
-                  <span className="font-bold text-neutral-900">
+                  <span className="font-bold text-neutral-900 dark:text-white">
                     Criar Nova Campanha
                   </span>
-                  <p className="mt-0.5 text-xs text-neutral-600">
+                  <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
                     Publique um novo pedido de doação no feed para doadores da região.
                   </p>
                 </div>
@@ -130,63 +125,26 @@ export default async function AccountPage() {
         {/* Cards exclusivos do Doador */}
         {user.role === "DOADOR" && (
           <>
-            <Card>
-              <CardTitle className="mb-4 flex items-center gap-2">
-                <Heart className="h-5 w-5 text-brand" />
-                Seu Impacto
-              </CardTitle>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-2xl bg-brand-soft/60 p-4 text-center">
-                  <span className="block text-4xl font-bold text-brand">
-                    {confirmedDonations.length}
-                  </span>
-                  <span className="mt-1 block text-xs font-semibold text-neutral-600">
-                    Doações Feitas
-                  </span>
-                </div>
-                <div className="rounded-2xl bg-emerald-50 p-4 text-center">
-                  <span className="block text-4xl font-bold text-emerald-700">
-                    {livesSaved}
-                  </span>
-                  <span className="mt-1 block text-xs font-semibold text-neutral-600">
-                    Vidas Salvas
-                  </span>
-                </div>
-              </div>
-            </Card>
+            <DonorCard
+              name={user.name}
+              bloodType={user.bloodType}
+              confirmedDonations={confirmedDonations.length}
+              livesSaved={livesSaved}
+              canDonateNow={cooldown.canDonateNow}
+              daysRemaining={cooldown.daysRemaining}
+            />
 
-            <Card>
-              <CardTitle className="mb-4 flex items-center gap-2">
-                <CalendarClock className="h-5 w-5 text-brand" />
-                Próxima Doação
-              </CardTitle>
-              <div className="flex flex-col items-center justify-center rounded-2xl bg-neutral-50 p-5 text-center">
-                {cooldown.canDonateNow ? (
-                  <>
-                    <span className="inline-flex items-center gap-1.5 text-lg font-bold text-emerald-700">
-                      <Sparkles className="h-5 w-5" />
-                      Pronto para doar!
-                    </span>
-                    <span className="mt-1 text-xs text-neutral-500">
-                      Você já pode participar de uma nova campanha no feed.
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-4xl font-bold text-brand">
-                      {cooldown.daysRemaining}
-                    </span>
-                    <span className="mt-1 text-xs font-semibold text-neutral-600">
-                      Dias Restantes
-                      {cooldown.nextEligibleDate &&
-                        ` (elegível em ${formatDateBR(cooldown.nextEligibleDate)})`}
-                    </span>
-                  </>
-                )}
-              </div>
-            </Card>
+            <CooldownRing
+              canDonateNow={cooldown.canDonateNow}
+              daysRemaining={cooldown.daysRemaining}
+              totalCooldownDays={totalCooldownDays}
+              nextEligibleDate={cooldown.nextEligibleDate}
+            />
 
-            <AchievementsCard unlockedKeys={unlockedKeys} />
+            <AchievementsCard
+              unlockedKeys={unlockedKeys}
+              confirmedDonationsCount={confirmedDonations.length}
+            />
           </>
         )}
 
@@ -203,6 +161,16 @@ export default async function AccountPage() {
             conditions: user.conditions,
           }}
         />
+
+        {/* Guia de Compatibilidade personalizado para o Doador */}
+        {user.role === "DOADOR" && user.bloodType && user.bloodType !== "ALL" && (
+          <div className="col-span-full">
+            <BloodCompatibilityExplorer
+              initialType={user.bloodType as DonorBloodType}
+              compact
+            />
+          </div>
+        )}
 
         {/* Histórico de Doações (Doador) */}
         {user.role === "DOADOR" && (

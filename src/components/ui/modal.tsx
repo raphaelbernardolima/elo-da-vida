@@ -28,14 +28,15 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         className={cn(
-          "relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150",
+          "relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl",
+          "dark:border-neutral-800 dark:bg-neutral-900",
           className,
         )}
       >
@@ -43,13 +44,15 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
           type="button"
           onClick={onClose}
           aria-label="Fechar modal"
-          className="absolute top-4 right-4 rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 cursor-pointer"
+          className="absolute top-4 right-4 rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
 
         {title && (
-          <h2 className="mb-4 pr-8 text-xl font-bold text-brand">{title}</h2>
+          <h2 className="mb-4 pr-8 text-xl font-bold text-neutral-900 dark:text-white">
+            {title}
+          </h2>
         )}
 
         {children}

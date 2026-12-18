@@ -9,6 +9,7 @@ export interface AchievementDefinition {
   title: string;
   description: string;
   icon: "heart" | "award" | "star" | "shield";
+  targetDonations?: number;
 }
 
 export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
@@ -17,12 +18,14 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
     title: "Coração de Ouro",
     description: "Completou sua primeira doação confirmada.",
     icon: "heart",
+    targetDonations: 1,
   },
   {
     key: "FIVE_DONATIONS",
     title: "Elo Forte",
     description: "Alcançou 5 doações confirmadas.",
     icon: "award",
+    targetDonations: 5,
   },
   {
     key: "EMERGENCY_HERO",
@@ -35,6 +38,7 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
     title: "Guardião da Vida",
     description: "Alcançou 10 doações confirmadas.",
     icon: "shield",
+    targetDonations: 10,
   },
 ];
 
@@ -65,4 +69,11 @@ export function evaluateUnlockedAchievements(
   }
 
   return unlocked;
+}
+
+export function getDonorTier(confirmedCount: number): string {
+  if (confirmedCount >= 10) return "Guardião da Vida";
+  if (confirmedCount >= 5) return "Elo Forte";
+  if (confirmedCount >= 1) return "Coração de Ouro";
+  return "Novo Doador";
 }

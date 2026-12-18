@@ -32,6 +32,13 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
       orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
       include: {
         hospital: { select: { name: true } },
+        _count: {
+          select: {
+            donations: {
+              where: { status: { not: "CANCELLED" } },
+            },
+          },
+        },
       },
     }),
   ]);
@@ -48,6 +55,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     city: campaign.city,
     state: campaign.state,
     isActive: campaign.isActive,
+    donationsCount: campaign._count.donations,
     createdAt: campaign.createdAt.toISOString(),
   }));
 
