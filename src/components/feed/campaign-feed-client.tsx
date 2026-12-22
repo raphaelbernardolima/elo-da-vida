@@ -51,6 +51,7 @@ export function CampaignFeedClient({
   const [selectedBloodFilter, setSelectedBloodFilter] = React.useState<string>("TODOS");
   const [urgencyFilter, setUrgencyFilter] = React.useState<"ALL" | CampaignUrgency>("ALL");
   const [onlyCompatible, setOnlyCompatible] = React.useState(false);
+  const [onlyMyCity, setOnlyMyCity] = React.useState(false);
   const [showClosed, setShowClosed] = React.useState(false);
   const [createOpen, setCreateOpen] = React.useState(
     initialOpenCreate && userRole === "HOSPITAL",
@@ -87,6 +88,13 @@ export function CampaignFeedClient({
       ) {
         return false;
       }
+      if (
+        onlyMyCity &&
+        defaultCity &&
+        campaign.city?.trim().toLowerCase() !== defaultCity.trim().toLowerCase()
+      ) {
+        return false;
+      }
       if (q) {
         const haystack =
           `${campaign.hospitalName} ${campaign.city ?? ""} ${campaign.state ?? ""} ${campaign.details}`.toLowerCase();
@@ -100,10 +108,29 @@ export function CampaignFeedClient({
     selectedBloodFilter,
     urgencyFilter,
     onlyCompatible,
+    onlyMyCity,
     showClosed,
     userRole,
     donorBloodType,
+    defaultCity,
   ]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    selectedBloodFilter !== "TODOS" ||
+    urgencyFilter !== "ALL" ||
+    onlyCompatible ||
+    onlyMyCity ||
+    showClosed;
+
+  function clearFilters() {
+    setSearchQuery("");
+    setSelectedBloodFilter("TODOS");
+    setUrgencyFilter("ALL");
+    setOnlyCompatible(false);
+    setOnlyMyCity(false);
+    setShowClosed(false);
+  }
 
   async function handleCommit(campaign: CampaignItem) {
     setCommittingId(campaign.id);
@@ -273,6 +300,18 @@ export function CampaignFeedClient({
               </label>
             )}
 
+            {defaultCity && (
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyMyCity}
+                  onChange={(e) => setOnlyMyCity(e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand"
+                />
+                Em {defaultCity}
+              </label>
+            )}
+
             <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 dark:text-neutral-400 cursor-pointer">
               <input
                 type="checkbox"
@@ -298,6 +337,17 @@ export function CampaignFeedClient({
               ? "Ainda não há campanhas publicadas. Assim que um hemocentro criar uma, ela aparecerá aqui."
               : "Tente ajustar a busca ou limpar os filtros para ver mais campanhas."}
           </p>
+          {campaigns.length > 0 && hasActiveFilters && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={clearFilters}
+            >
+              Limpar filtros
+            </Button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

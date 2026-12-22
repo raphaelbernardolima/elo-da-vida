@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { History, CheckCircle2, Clock, XCircle, QrCode, Copy } from "lucide-react";
+import { History, CheckCircle2, Clock, XCircle, QrCode, Copy, ArrowRight } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import type { DonationStatus } from "@prisma/client";
@@ -10,6 +11,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cancelPendingDonationAction } from "@/server/actions/donation.actions";
 import { formatDateBR } from "@/lib/formatters";
 
@@ -29,17 +31,21 @@ interface DonationHistoryCardProps {
 export function DonationHistoryCard({ donations }: DonationHistoryCardProps) {
   const router = useRouter();
   const [cancellingId, setCancellingId] = React.useState<string | null>(null);
+  const [confirmCancelItem, setConfirmCancelItem] =
+    React.useState<DonationHistoryItem | null>(null);
   const [qrItem, setQrItem] = React.useState<DonationHistoryItem | null>(null);
 
   const pending = donations.filter((d) => d.status === "PENDING");
   const confirmed = donations.filter((d) => d.status === "CONFIRMED");
 
-  async function handleCancel(donationId: string) {
-    setCancellingId(donationId);
+  async function handleConfirmCancel() {
+    if (!confirmCancelItem) return;
+    setCancellingId(confirmCancelItem.id);
     try {
-      const result = await cancelPendingDonationAction(donationId);
+      const result = await cancelPendingDonationAction(confirmCancelItem.id);
       if (result.success) {
         toast.success("Compromisso cancelado.");
+        setConfirmCancelItem(null);
         router.refresh();
       } else {
         toast.error(result.message ?? "Erro ao cancelar.");
@@ -71,9 +77,16 @@ export function DonationHistoryCard({ donations }: DonationHistoryCardProps) {
             </h3>
 
             {pending.length === 0 ? (
-              <p className="rounded-xl bg-neutral-50 p-4 text-sm text-neutral-500 dark:bg-neutral-950/60 dark:text-neutral-400">
-                Você não possui compromissos pendentes.
-              </p>
+              <div className="rounded-xl bg-neutral-50 p-4 text-sm text-neutral-500 dark:bg-neutral-950/60 dark:text-neutral-400">
+                <p>Você não possui compromissos pendentes.</p>
+                <Link
+                  href="/feed"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                >
+                  Explorar campanhas
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             ) : (
               <ul className="space-y-2.5">
                 {pending.map((item) => (
@@ -105,8 +118,10 @@ export function DonationHistoryCard({ donations }: DonationHistoryCardProps) {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          title="Cancelar compromisso"
+                          aria-label="Cancelar compromisso"
                           isLoading={cancellingId === item.id}
-                          onClick={() => handleCancel(item.id)}
+                          onClick={() => setConfirmCancelItem(item)}
                           className="text-neutral-500 hover:text-red-600"
                         >
                           <XCircle className="h-4 w-4" />
@@ -193,6 +208,21 @@ export function DonationHistoryCard({ donations }: DonationHistoryCardProps) {
           </div>
         )}
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(confirmCancelItem)}
+        onClose={() => setConfirmCancelItem(null)}
+        onConfirm={handleConfirmCancel}
+        isLoading={Boolean(cancellingId)}
+        variant="danger"
+        title="Cancelar este compromisso?"
+        description={
+          confirmCancelItem
+            ? `O código ${confirmCancelItem.code} para ${confirmCancelItem.hospitalName} será invalidado e não poderá mais ser confirmado na recepção.`
+            : ""
+        }
+        confirmLabel="Sim, cancelar"
+      />
     </>
   );
 }
