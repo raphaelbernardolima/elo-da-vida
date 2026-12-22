@@ -12,16 +12,26 @@ import {
   Search,
   Plus,
   TrendingUp,
+  Pencil,
+  Trash2,
+  ClipboardPaste,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { BloodType, CampaignUrgency } from "@prisma/client";
+import type { BloodType } from "@prisma/client";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CreateCampaignModal } from "@/components/feed/create-campaign-modal";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  CreateCampaignModal,
+  type EditableCampaignData,
+} from "@/components/feed/create-campaign-modal";
 import { confirmDonationByCodeAction } from "@/server/actions/donation.actions";
-import { toggleCampaignStatusAction } from "@/server/actions/campaign.actions";
+import {
+  deleteCampaignAction,
+  toggleCampaignStatusAction,
+} from "@/server/actions/campaign.actions";
 import { formatBloodType } from "@/domain/blood-compatibility";
 import { cn, formatDateBR, formatTimeAgo } from "@/lib/formatters";
 
@@ -34,11 +44,7 @@ export interface HospitalPendingDonation {
   createdAt: string;
 }
 
-export interface HospitalCampaignSummary {
-  id: string;
-  requiredBloodType: BloodType;
-  urgency: CampaignUrgency;
-  details: string;
+export interface HospitalCampaignSummary extends EditableCampaignData {
   isActive: boolean;
   createdAt: string;
   pendingCount: number;
@@ -65,9 +71,16 @@ export function HospitalPortalClient({
   const [codeInput, setCodeInput] = React.useState("");
   const [queueSearch, setQueueSearch] = React.useState("");
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [editingCampaign, setEditingCampaign] =
+    React.useState<EditableCampaignData | null>(null);
+  const [confirmTarget, setConfirmTarget] = React.useState<{
+    type: "close" | "delete";
+    campaign: HospitalCampaignSummary;
+  } | null>(null);
   const [validating, setValidating] = React.useState(false);
   const [confirmingCode, setConfirmingCode] = React.useState<string | null>(null);
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
+  const [isConfirmActionLoading, setIsConfirmActionLoading] = React.useState(false);
 
   const totalCommitments = totalConfirmedCount + pendingDonations.length;
   const attendanceRate =
@@ -116,18 +129,60 @@ export function HospitalPortalClient({
     await confirmCode(codeInput, false);
   }
 
-  async function handleToggleCampaign(campaignId: string) {
-    setTogglingId(campaignId);
+  async function handlePasteCode() {
     try {
-      const result = await toggleCampaignStatusAction(campaignId);
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        toast.info("A área de transferência está vazia.");
+        return;
+      }
+      setCodeInput(text.trim().toUpperCase());
+      toast.success("Código colado!");
+    } catch {
+      toast.error("Não foi possível acessar a área de transferência.");
+    }
+  }
+
+  async function handleToggleCampaign(campaign: HospitalCampaignSummary) {
+    if (campaign.isActive) {
+      setConfirmTarget({ type: "close", campaign });
+      return;
+    }
+
+    setTogglingId(campaign.id);
+    try {
+      const result = await toggleCampaignStatusAction(campaign.id);
       if (result.success) {
-        toast.success(result.message ?? "Status atualizado.");
+        toast.success(result.message ?? "Campanha reativada.");
         router.refresh();
       } else {
-        toast.error(result.message ?? "Erro ao atualizar campanha.");
+        toast.error(result.message ?? "Erro ao reativar campanha.");
       }
     } finally {
       setTogglingId(null);
+    }
+  }
+
+  async function handleConfirmedAction() {
+    if (!confirmTarget) return;
+    setIsConfirmActionLoading(true);
+    try {
+      const result =
+        confirmTarget.type === "close"
+          ? await toggleCampaignStatusAction(confirmTarget.campaign.id)
+          : await deleteCampaignAction(confirmTarget.campaign.id);
+
+      if (result.success) {
+        toast.success(result.message ?? "Ação concluída.");
+        setConfirmTarget(null);
+        router.refresh();
+      } else {
+        toast.error(result.message ?? "Não foi possível concluir a ação.");
+      }
+    } catch {
+      toast.error("Erro inesperado ao executar ação.");
+    } finally {
+      setIsConfirmActionLoading(false);
     }
   }
 
@@ -143,7 +198,12 @@ export function HospitalPortalClient({
           </p>
         </div>
 
-        <Button onClick={() => setCreateOpen(true)}>
+        <Button
+          onClick={() => {
+            setEditingCampaign(null);
+            setCreateOpen(true);
+          }}
+        >
           <Plus className="h-4 w-4" />
           Nova Campanha
         </Button>
@@ -240,7 +300,7 @@ export function HospitalPortalClient({
               Validar Código de Doação
             </CardTitle>
             <p className="mb-4 text-sm text-neutral-600 dark:text-neutral-400">
-              Digite o código apresentado pelo doador na recepção (ex:{" "}
+              Digite ou cole o código apresentado pelo doador na recepção (ex:{" "}
               <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">
                 ELO-7K9P-2M4X
               </span>
@@ -256,6 +316,17 @@ export function HospitalPortalClient({
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                 className="font-mono uppercase tracking-widest"
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={handlePasteCode}
+                    title="Colar código"
+                    aria-label="Colar código da área de transferência"
+                    className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 cursor-pointer"
+                  >
+                    <ClipboardPaste className="h-4 w-4" />
+                  </button>
+                }
               />
               <Button
                 type="submit"
@@ -292,11 +363,24 @@ export function HospitalPortalClient({
             </CardHeader>
 
             {filteredPending.length === 0 ? (
-              <p className="rounded-xl bg-neutral-50 p-5 text-sm text-neutral-500 dark:bg-neutral-950/60 dark:text-neutral-400">
-                {pendingDonations.length === 0
-                  ? "Nenhum compromisso pendente no momento."
-                  : "Nenhum doador encontrado com esse filtro."}
-              </p>
+              <div className="rounded-xl bg-neutral-50 p-6 text-center dark:bg-neutral-950/60">
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                  {pendingDonations.length === 0
+                    ? "Nenhum compromisso pendente no momento."
+                    : "Nenhum doador encontrado com esse filtro."}
+                </p>
+                {pendingDonations.length > 0 && queueSearch && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={() => setQueueSearch("")}
+                  >
+                    Limpar busca
+                  </Button>
+                )}
+              </div>
             ) : (
               <div className="space-y-3">
                 {filteredPending.map((item) => (
@@ -359,7 +443,10 @@ export function HospitalPortalClient({
               <Button
                 size="sm"
                 className="mt-4"
-                onClick={() => setCreateOpen(true)}
+                onClick={() => {
+                  setEditingCampaign(null);
+                  setCreateOpen(true);
+                }}
               >
                 <Plus className="h-4 w-4" />
                 Criar primeira campanha
@@ -393,17 +480,54 @@ export function HospitalPortalClient({
                     </p>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant={campaign.isActive ? "outline" : "secondary"}
-                    size="sm"
-                    isLoading={togglingId === campaign.id}
-                    onClick={() => handleToggleCampaign(campaign.id)}
-                    className="shrink-0"
-                  >
-                    <Power className="h-4 w-4" />
-                    {campaign.isActive ? "Encerrar" : "Reativar"}
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      title="Editar campanha"
+                      aria-label="Editar campanha"
+                      onClick={() => {
+                        setEditingCampaign({
+                          id: campaign.id,
+                          requiredBloodType: campaign.requiredBloodType,
+                          urgency: campaign.urgency,
+                          details: campaign.details,
+                          howToHelp: campaign.howToHelp,
+                          city: campaign.city,
+                          state: campaign.state,
+                        });
+                        setCreateOpen(true);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant={campaign.isActive ? "outline" : "secondary"}
+                      size="sm"
+                      isLoading={togglingId === campaign.id}
+                      onClick={() => handleToggleCampaign(campaign)}
+                    >
+                      <Power className="h-4 w-4" />
+                      {campaign.isActive ? "Encerrar" : "Reativar"}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      title="Excluir campanha"
+                      aria-label="Excluir campanha"
+                      className="text-neutral-400 hover:text-red-600 dark:hover:text-red-400"
+                      onClick={() =>
+                        setConfirmTarget({ type: "delete", campaign })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -413,9 +537,36 @@ export function HospitalPortalClient({
 
       <CreateCampaignModal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingCampaign(null);
+        }}
         defaultCity={defaultCity}
         defaultState={defaultState}
+        campaign={editingCampaign}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={handleConfirmedAction}
+        isLoading={isConfirmActionLoading}
+        variant="danger"
+        title={
+          confirmTarget?.type === "delete"
+            ? "Excluir campanha permanentemente?"
+            : "Encerrar esta campanha?"
+        }
+        description={
+          confirmTarget?.type === "delete"
+            ? "Esta ação removerá a campanha e todos os compromissos vinculados a ela. Não é possível desfazer."
+            : "Os doadores não poderão gerar novos códigos para esta campanha enquanto ela estiver encerrada. Você pode reativá-la depois."
+        }
+        confirmLabel={
+          confirmTarget?.type === "delete"
+            ? "Sim, excluir"
+            : "Sim, encerrar"
+        }
       />
     </div>
   );
