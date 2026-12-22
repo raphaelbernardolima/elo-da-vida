@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   isDonorCompatibleWithCampaign,
   formatBloodType,
+  getCompatibleRecipients,
+  getCompatibleDonors,
 } from "../blood-compatibility";
 import {
   calculateLivesSaved,
@@ -9,20 +11,23 @@ import {
   generateDonationCode,
   getCooldownDays,
 } from "../donation-rules";
-import { evaluateUnlockedAchievements } from "../achievements";
+import { evaluateUnlockedAchievements, getDonorTier } from "../achievements";
 
 describe("Blood compatibility rules", () => {
   it("allows O- (universal donor) to donate to any blood type", () => {
     expect(isDonorCompatibleWithCampaign("O_NEG", "A_POS")).toBe(true);
     expect(isDonorCompatibleWithCampaign("O_NEG", "AB_NEG")).toBe(true);
     expect(isDonorCompatibleWithCampaign("O_NEG", "O_NEG")).toBe(true);
+    expect(getCompatibleRecipients("O_NEG")).toHaveLength(8);
   });
 
-  it("restricts AB+ to only AB+ or ALL campaigns", () => {
+  it("restricts AB+ to only AB+ or ALL campaigns and accepts all 8 donors", () => {
     expect(isDonorCompatibleWithCampaign("AB_POS", "AB_POS")).toBe(true);
     expect(isDonorCompatibleWithCampaign("AB_POS", "ALL")).toBe(true);
     expect(isDonorCompatibleWithCampaign("AB_POS", "O_POS")).toBe(false);
     expect(isDonorCompatibleWithCampaign("AB_POS", "A_POS")).toBe(false);
+    expect(getCompatibleDonors("AB_POS")).toHaveLength(8);
+    expect(getCompatibleDonors("O_NEG")).toEqual(["O_NEG"]);
   });
 
   it("formats blood types cleanly", () => {
@@ -70,7 +75,7 @@ describe("Donation rules", () => {
   });
 });
 
-describe("Achievements evaluator", () => {
+describe("Achievements evaluator & donor tier", () => {
   it("returns empty list for zero donations", () => {
     expect(
       evaluateUnlockedAchievements({
@@ -106,5 +111,12 @@ describe("Achievements evaluator", () => {
       "EMERGENCY_HERO",
       "TEN_DONATIONS",
     ]);
+  });
+
+  it("maps confirmed counts to donor tiers", () => {
+    expect(getDonorTier(0)).toBe("Novo Doador");
+    expect(getDonorTier(1)).toBe("Coração de Ouro");
+    expect(getDonorTier(5)).toBe("Elo Forte");
+    expect(getDonorTier(10)).toBe("Guardião da Vida");
   });
 });

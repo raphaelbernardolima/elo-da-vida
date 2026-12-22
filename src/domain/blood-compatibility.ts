@@ -1,5 +1,7 @@
 import type { BloodType } from "@prisma/client";
 
+export type DonorBloodType = Exclude<BloodType, "ALL">;
+
 export const BLOOD_TYPE_LABELS: Record<BloodType, string> = {
   A_POS: "A+",
   A_NEG: "A-",
@@ -12,7 +14,7 @@ export const BLOOD_TYPE_LABELS: Record<BloodType, string> = {
   ALL: "Todos os tipos",
 };
 
-export const DONOR_BLOOD_TYPES: Exclude<BloodType, "ALL">[] = [
+export const DONOR_BLOOD_TYPES: DonorBloodType[] = [
   "A_POS",
   "A_NEG",
   "B_POS",
@@ -28,7 +30,7 @@ export const CAMPAIGN_BLOOD_TYPES: BloodType[] = [...DONOR_BLOOD_TYPES, "ALL"];
 /**
  * Mapa de compatibilidade: quais tipos de receptores cada doador pode atender.
  */
-const DONOR_CAN_DONATE_TO: Record<Exclude<BloodType, "ALL">, Exclude<BloodType, "ALL">[]> = {
+const DONOR_CAN_DONATE_TO: Record<DonorBloodType, DonorBloodType[]> = {
   O_NEG: ["O_NEG", "O_POS", "A_NEG", "A_POS", "B_NEG", "B_POS", "AB_NEG", "AB_POS"],
   O_POS: ["O_POS", "A_POS", "B_POS", "AB_POS"],
   A_NEG: ["A_NEG", "A_POS", "AB_NEG", "AB_POS"],
@@ -38,6 +40,16 @@ const DONOR_CAN_DONATE_TO: Record<Exclude<BloodType, "ALL">, Exclude<BloodType, 
   AB_NEG: ["AB_NEG", "AB_POS"],
   AB_POS: ["AB_POS"],
 };
+
+export function getCompatibleRecipients(donorType: DonorBloodType): DonorBloodType[] {
+  return DONOR_CAN_DONATE_TO[donorType];
+}
+
+export function getCompatibleDonors(recipientType: DonorBloodType): DonorBloodType[] {
+  return DONOR_BLOOD_TYPES.filter((donor) =>
+    DONOR_CAN_DONATE_TO[donor].includes(recipientType),
+  );
+}
 
 export function isDonorCompatibleWithCampaign(
   donorBloodType: BloodType | null | undefined,

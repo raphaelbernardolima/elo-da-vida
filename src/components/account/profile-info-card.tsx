@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Check, X } from "lucide-react";
+import { toast } from "sonner";
 import type { BiologicalSex, BloodType, UserRole } from "@prisma/client";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,10 +30,13 @@ interface ProfileInfoCardProps {
 }
 
 const SEX_LABELS: Record<BiologicalSex, string> = {
-  MALE: "Masculino (intervalo de 60 dias)",
-  FEMALE: "Feminino (intervalo de 90 dias)",
+  MALE: "Masculino (60 dias)",
+  FEMALE: "Feminino (90 dias)",
   OTHER: "Prefiro não informar",
 };
+
+const selectClasses =
+  "h-12 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100";
 
 export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
   const router = useRouter();
@@ -44,15 +48,10 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
   const [addressCity, setAddressCity] = React.useState(user.addressCity ?? "");
   const [addressState, setAddressState] = React.useState(user.addressState ?? "");
   const [conditions, setConditions] = React.useState(user.conditions ?? "");
-  const [feedback, setFeedback] = React.useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
   const [isPending, setIsPending] = React.useState(false);
 
   async function handleSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setFeedback(null);
     setIsPending(true);
 
     try {
@@ -67,18 +66,15 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
       });
 
       if (!result.success) {
-        setFeedback({
-          type: "error",
-          text: result.message ?? "Não foi possível salvar.",
-        });
+        toast.error(result.message ?? "Não foi possível salvar.");
         return;
       }
 
-      setFeedback({ type: "success", text: "Perfil atualizado com sucesso!" });
+      toast.success("Perfil atualizado com sucesso!");
       setIsEditing(false);
       router.refresh();
     } catch {
-      setFeedback({ type: "error", text: "Erro inesperado ao salvar perfil." });
+      toast.error("Erro inesperado ao salvar perfil.");
     } finally {
       setIsPending(false);
     }
@@ -92,7 +88,6 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
     setAddressCity(user.addressCity ?? "");
     setAddressState(user.addressState ?? "");
     setConditions(user.conditions ?? "");
-    setFeedback(null);
     setIsEditing(false);
   }
 
@@ -107,10 +102,7 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => {
-              setFeedback(null);
-              setIsEditing(true);
-            }}
+            onClick={() => setIsEditing(true)}
           >
             <Pencil className="h-3.5 w-3.5" />
             Editar
@@ -118,42 +110,31 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
         )}
       </CardHeader>
 
-      {feedback && (
-        <div
-          className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium ${
-            feedback.type === "success"
-              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-              : "bg-red-50 text-red-700 ring-1 ring-red-200"
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
       {!isEditing ? (
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl bg-neutral-50 p-3.5">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-950/70">
+            <dt className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
               Nome
             </dt>
-            <dd className="mt-1 text-sm font-semibold text-neutral-900">
+            <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
               {user.name}
             </dd>
           </div>
 
-          <div className="rounded-xl bg-neutral-50 p-3.5">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <div className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-950/70">
+            <dt className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
               Cidade / UF
             </dt>
-            <dd className="mt-1 text-sm font-semibold text-neutral-900">
-              {[user.addressCity, user.addressState].filter(Boolean).join(" - ") || "--"}
+            <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
+              {[user.addressCity, user.addressState].filter(Boolean).join(" - ") ||
+                "--"}
             </dd>
           </div>
 
           {user.role === "DOADOR" && (
             <>
-              <div className="rounded-xl bg-neutral-50 p-3.5">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <div className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-950/70">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                   Tipo Sanguíneo
                 </dt>
                 <dd className="mt-1 text-sm font-bold text-brand">
@@ -161,29 +142,29 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
                 </dd>
               </div>
 
-              <div className="rounded-xl bg-neutral-50 p-3.5">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <div className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-950/70">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                   Idade
                 </dt>
-                <dd className="mt-1 text-sm font-semibold text-neutral-900">
+                <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
                   {user.age ? `${user.age} anos` : "--"}
                 </dd>
               </div>
 
-              <div className="rounded-xl bg-neutral-50 p-3.5">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <div className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-950/70">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                   Regra de Intervalo
                 </dt>
-                <dd className="mt-1 text-sm font-semibold text-neutral-900">
+                <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
                   {user.sex ? SEX_LABELS[user.sex] : "Padrão (60 dias)"}
                 </dd>
               </div>
 
-              <div className="rounded-xl bg-neutral-50 p-3.5">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <div className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-950/70">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                   Observações Médicas
                 </dt>
-                <dd className="mt-1 text-sm font-semibold text-neutral-900">
+                <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
                   {user.conditions || "Nenhuma"}
                 </dd>
               </div>
@@ -210,13 +191,13 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="block text-sm font-semibold text-neutral-700">
+                <label className="block text-sm font-semibold text-neutral-700 dark:text-neutral-200">
                   UF
                 </label>
                 <select
                   value={addressState}
                   onChange={(e) => setAddressState(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-accent/60 bg-white px-2.5 text-sm text-neutral-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  className={selectClasses}
                 >
                   <option value="">--</option>
                   {BRAZILIAN_STATES.map((uf) => (
@@ -232,13 +213,13 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
           {user.role === "DOADOR" && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <label className="block text-sm font-semibold text-neutral-700">
+                <label className="block text-sm font-semibold text-neutral-700 dark:text-neutral-200">
                   Tipo Sanguíneo
                 </label>
                 <select
                   value={bloodType}
                   onChange={(e) => setBloodType(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-accent/60 bg-white px-3 text-sm text-neutral-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  className={selectClasses}
                 >
                   <option value="">Selecione</option>
                   {DONOR_BLOOD_TYPES.map((type) => (
@@ -260,13 +241,13 @@ export function ProfileInfoCard({ user }: ProfileInfoCardProps) {
               />
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-semibold text-neutral-700">
+                <label className="block text-sm font-semibold text-neutral-700 dark:text-neutral-200">
                   Sexo Biológico
                 </label>
                 <select
                   value={sex}
                   onChange={(e) => setSex(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-accent/60 bg-white px-3 text-sm text-neutral-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  className={selectClasses}
                 >
                   <option value="">Não informado</option>
                   <option value="MALE">Masculino (60 dias)</option>

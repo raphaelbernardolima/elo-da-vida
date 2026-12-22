@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,6 +20,7 @@ export function LoginForm({ googleEnabled }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [isPending, setIsPending] = React.useState(false);
 
@@ -29,13 +32,17 @@ export function LoginForm({ googleEnabled }: LoginFormProps) {
     try {
       const result = await loginWithCredentialsAction({ email, password });
       if (!result.success) {
-        setError(result.message ?? "Não foi possível entrar.");
+        const msg = result.message ?? "Não foi possível entrar.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
+      toast.success("Bem-vindo de volta!");
       router.push("/feed");
       router.refresh();
     } catch {
       setError("Erro inesperado ao fazer login. Tente novamente.");
+      toast.error("Erro inesperado ao fazer login.");
     } finally {
       setIsPending(false);
     }
@@ -45,24 +52,40 @@ export function LoginForm({ googleEnabled }: LoginFormProps) {
     <div className="space-y-5">
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
+          label="Email"
           type="email"
-          placeholder="Seu email"
+          placeholder="voce@exemplo.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           required
         />
         <Input
-          type="password"
+          label="Senha"
+          type={showPassword ? "text" : "password"}
           placeholder="Sua senha"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
           required
+          rightElement={
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              className="rounded-lg p-1.5 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
+          }
         />
 
         {error && (
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">
+          <div className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200 dark:bg-red-950/40 dark:text-red-300 dark:ring-red-900/60">
             {error}
           </div>
         )}
@@ -74,10 +97,10 @@ export function LoginForm({ googleEnabled }: LoginFormProps) {
 
       {googleEnabled && (
         <>
-          <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            <span className="h-px flex-1 bg-accent/50" />
+          <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
             <span>ou</span>
-            <span className="h-px flex-1 bg-accent/50" />
+            <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
           </div>
 
           <form action={loginWithGoogleAction}>
@@ -106,7 +129,7 @@ export function LoginForm({ googleEnabled }: LoginFormProps) {
         </>
       )}
 
-      <p className="text-center text-sm text-neutral-600">
+      <p className="text-center text-sm text-neutral-600 dark:text-neutral-400">
         Não tem uma conta?{" "}
         <Link href="/registro" className="font-semibold text-brand hover:underline">
           Cadastre-se
