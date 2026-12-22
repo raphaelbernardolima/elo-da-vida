@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
-import { Toaster } from "sonner";
+import { ThemeToaster } from "@/components/theme/theme-toaster";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import "./globals.css";
 
@@ -48,7 +48,7 @@ export default function RootLayout({
       <body className="antialiased selection:bg-brand/15 selection:text-brand">
         <ThemeProvider>
           {children}
-          <Toaster position="top-right" richColors closeButton />
+          <ThemeToaster />
         </ThemeProvider>
       </body>
     </html>
