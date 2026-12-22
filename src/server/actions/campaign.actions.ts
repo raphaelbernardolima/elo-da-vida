@@ -87,3 +87,83 @@ export async function toggleCampaignStatusAction(
     data: { isActive: updated.isActive },
   };
 }
+
+export async function updateCampaignAction(
+  campaignId: string,
+  input: CreateCampaignInput,
+): Promise<ActionResult<{ id: string }>> {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "HOSPITAL") {
+    return { success: false, message: "Acesso não autorizado." };
+  }
+
+  const parsed = createCampaignSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Verifique os dados da campanha.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const existing = await prisma.campaign.findUnique({
+    where: { id: campaignId },
+    select: { id: true, hospitalId: true },
+  });
+
+  if (!existing || existing.hospitalId !== session.user.id) {
+    return { success: false, message: "Campanha não encontrada." };
+  }
+
+  const updated = await prisma.campaign.update({
+    where: { id: campaignId },
+    data: {
+      requiredBloodType: parsed.data.requiredBloodType,
+      urgency: parsed.data.urgency,
+      details: parsed.data.details,
+      howToHelp: parsed.data.howToHelp || null,
+      city: parsed.data.city || null,
+      state: parsed.data.state || null,
+    },
+    select: { id: true },
+  });
+
+  revalidatePath("/feed");
+  revalidatePath("/hospital");
+
+  return {
+    success: true,
+    message: "Campanha atualizada com sucesso!",
+    data: { id: updated.id },
+  };
+}
+
+export async function deleteCampaignAction(
+  campaignId: string,
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "HOSPITAL") {
+    return { success: false, message: "Acesso não autorizado." };
+  }
+
+  const existing = await prisma.campaign.findUnique({
+    where: { id: campaignId },
+    select: { id: true, hospitalId: true },
+  });
+
+  if (!existing || existing.hospitalId !== session.user.id) {
+    return { success: false, message: "Campanha não encontrada." };
+  }
+
+  await prisma.campaign.delete({
+    where: { id: campaignId },
+  });
+
+  revalidatePath("/feed");
+  revalidatePath("/hospital");
+
+  return {
+    success: true,
+    message: "Campanha excluída com sucesso.",
+  };
+}

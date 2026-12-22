@@ -7,18 +7,32 @@ import type { BloodType, CampaignUrgency } from "@prisma/client";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createCampaignAction } from "@/server/actions/campaign.actions";
+import {
+  createCampaignAction,
+  updateCampaignAction,
+} from "@/server/actions/campaign.actions";
 import {
   BLOOD_TYPE_LABELS,
   CAMPAIGN_BLOOD_TYPES,
 } from "@/domain/blood-compatibility";
 import { BRAZILIAN_STATES } from "@/lib/formatters";
 
+export interface EditableCampaignData {
+  id: string;
+  requiredBloodType: BloodType;
+  urgency: CampaignUrgency;
+  details: string;
+  howToHelp: string | null;
+  city: string | null;
+  state: string | null;
+}
+
 interface CreateCampaignModalProps {
   open: boolean;
   onClose: () => void;
   defaultCity?: string | null;
   defaultState?: string | null;
+  campaign?: EditableCampaignData | null;
 }
 
 const selectClasses =
@@ -29,16 +43,44 @@ export function CreateCampaignModal({
   onClose,
   defaultCity,
   defaultState,
+  campaign,
 }: CreateCampaignModalProps) {
   const router = useRouter();
-  const [requiredBloodType, setRequiredBloodType] = React.useState<BloodType>("ALL");
-  const [urgency, setUrgency] = React.useState<CampaignUrgency>("NORMAL");
-  const [details, setDetails] = React.useState("");
-  const [howToHelp, setHowToHelp] = React.useState("");
-  const [city, setCity] = React.useState(defaultCity ?? "");
-  const [state, setState] = React.useState(defaultState ?? "");
+  const isEditing = Boolean(campaign);
+
+  const [requiredBloodType, setRequiredBloodType] = React.useState<BloodType>(
+    campaign?.requiredBloodType ?? "ALL",
+  );
+  const [urgency, setUrgency] = React.useState<CampaignUrgency>(
+    campaign?.urgency ?? "NORMAL",
+  );
+  const [details, setDetails] = React.useState(campaign?.details ?? "");
+  const [howToHelp, setHowToHelp] = React.useState(campaign?.howToHelp ?? "");
+  const [city, setCity] = React.useState(campaign?.city ?? defaultCity ?? "");
+  const [state, setState] = React.useState(campaign?.state ?? defaultState ?? "");
   const [error, setError] = React.useState<string | null>(null);
   const [isPending, setIsPending] = React.useState(false);
+
+  // Sync form state whenever the modal opens or target campaign changes
+  React.useEffect(() => {
+    if (!open) return;
+    setError(null);
+    if (campaign) {
+      setRequiredBloodType(campaign.requiredBloodType);
+      setUrgency(campaign.urgency);
+      setDetails(campaign.details);
+      setHowToHelp(campaign.howToHelp ?? "");
+      setCity(campaign.city ?? defaultCity ?? "");
+      setState(campaign.state ?? defaultState ?? "");
+    } else {
+      setRequiredBloodType("ALL");
+      setUrgency("NORMAL");
+      setDetails("");
+      setHowToHelp("");
+      setCity(defaultCity ?? "");
+      setState(defaultState ?? "");
+    }
+  }, [open, campaign, defaultCity, defaultState]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,37 +88,54 @@ export function CreateCampaignModal({
     setIsPending(true);
 
     try {
-      const result = await createCampaignAction({
+      const payload = {
         requiredBloodType,
         urgency,
         details,
         howToHelp,
         city,
         state,
-      });
+      };
+
+      const result = isEditing && campaign
+        ? await updateCampaignAction(campaign.id, payload)
+        : await createCampaignAction(payload);
 
       if (!result.success) {
-        const msg = result.message ?? "Erro ao publicar campanha.";
+        const msg =
+          result.message ??
+          (isEditing
+            ? "Erro ao atualizar campanha."
+            : "Erro ao publicar campanha.");
         setError(msg);
         toast.error(msg);
         return;
       }
 
-      toast.success("Campanha publicada no feed!");
-      setDetails("");
-      setHowToHelp("");
+      toast.success(
+        isEditing
+          ? "Campanha atualizada com sucesso!"
+          : "Campanha publicada no feed!",
+      );
       onClose();
       router.refresh();
     } catch {
-      setError("Erro inesperado ao publicar campanha.");
-      toast.error("Erro inesperado ao publicar campanha.");
+      const msg = isEditing
+        ? "Erro inesperado ao atualizar campanha."
+        : "Erro inesperado ao publicar campanha.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setIsPending(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Criar Nova Campanha de Doação">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEditing ? "Editar Campanha de Doação" : "Criar Nova Campanha de Doação"}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -188,7 +247,7 @@ export function CreateCampaignModal({
             Cancelar
           </Button>
           <Button type="submit" isLoading={isPending}>
-            Publicar Campanha
+            {isEditing ? "Salvar Alterações" : "Publicar Campanha"}
           </Button>
         </div>
       </form>
