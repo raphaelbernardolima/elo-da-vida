@@ -45,7 +45,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="antialiased selection:bg-brand/15 selection:text-brand">
+      <body
+        className="antialiased selection:bg-brand/15 selection:text-brand"
+        suppressHydrationWarning
+      >
         <ThemeProvider>
           {children}
           <ThemeToaster />
