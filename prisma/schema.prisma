@@ -133,6 +133,8 @@ model Campaign {
   donations Donation[]
 
   @@index([isActive, createdAt(sort: Desc)])
+  @@index([isActive, urgency, createdAt(sort: Desc)])
+  @@index([city, state])
   @@index([hospitalId])
   @@index([requiredBloodType])
 }
@@ -153,7 +155,8 @@ model Donation {
   updatedAt DateTime @updatedAt
 
   @@index([donorId, createdAt(sort: Desc)])
-  @@index([hospitalId, status])
+  @@index([donorId, status, confirmedAt(sort: Desc)])
+  @@index([hospitalId, status, createdAt(sort: Desc)])
   @@index([campaignId])
 }
 
