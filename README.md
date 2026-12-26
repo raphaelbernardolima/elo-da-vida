@@ -7,6 +7,9 @@
 [![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-00E599?logo=postgresql&logoColor=black)](https://neon.tech/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-D20A2E.svg)](./LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-elo--da--vida.vercel.app-D20A2E?logo=vercel)](https://elo-da-vida.vercel.app)
+
+> **Acesse em produção:** [https://elo-da-vida.vercel.app](https://elo-da-vida.vercel.app)
 
 Plataforma full-stack de doação de sangue conectando **Hospitais/Hemocentros** e **Doadores voluntários** com campanhas em tempo real, validação via código único e QR Code, regras oficiais de intervalo entre doações e gamificação por conquistas.
 
